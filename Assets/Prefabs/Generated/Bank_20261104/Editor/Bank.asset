@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14ee99f7cd529d3478626ea7502167a1, type: 3}
+  m_Name: Bank
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::DoorPuzzle.EditorGeneration.PuzzleBank
+  Version: 1
+  BaseSeed: 20261104
+  VariantsPerStage: 1
+  Variants:
+  - Stage: 0
+    Seed: 20261104
+    Rooms: 3
+    Doors: 4
+    OneWayDoors: 0
+    BranchingRooms: 1
+    WinningStarts: 1
+    Fingerprint: 17e1d077f39722e8608d2a6c475cc9a4c8a4f4ba2e9fbd697ba1702e07298800
+    Prefab: {fileID: 5490902429431527151, guid: 8bbcb3d86bafe194ebcb88272218a236, type: 3}
+  - Stage: 1
+    Seed: 20361107
+    Rooms: 4
+    Doors: 6
+    OneWayDoors: 0
+    BranchingRooms: 2
+    WinningStarts: 1
+    Fingerprint: 0d5a0e1f06cfd6dd7e900fef1cdd9f058f4b3b8a4971cf90f691894e5cec6a79
+    Prefab: {fileID: 752719559425541343, guid: 0eef8097c7fcd0546b78fd8305415290, type: 3}
+  - Stage: 2
+    Seed: 20461110
+    Rooms: 5
+    Doors: 7
+    OneWayDoors: 0
+    BranchingRooms: 1
+    WinningStarts: 1
+    Fingerprint: 6b564177aee41418b605cb9aaa599c90b7e36a72d8b4d6c0a9df3e9a94fa7608
+    Prefab: {fileID: 920177702125751766, guid: dbdbc4e1dbcd71648a869f7cb8793fc6, type: 3}
+  - Stage: 3
+    Seed: 20561113
+    Rooms: 5
+    Doors: 8
+    OneWayDoors: 0
+    BranchingRooms: 3
+    WinningStarts: 1
+    Fingerprint: 6aad4e8ed724af1b83417953022a021dbc9e0d33012c09cb8ef821668df39bc7
+    Prefab: {fileID: 8903196419722606431, guid: c43635b7bd3cb1b4dae0b91f01adc7a4, type: 3}
+  - Stage: 4
+    Seed: 20661116
+    Rooms: 6
+    Doors: 10
+    OneWayDoors: 1
+    BranchingRooms: 3
+    WinningStarts: 1
+    Fingerprint: 8d66097699c352576c332b606f0124415afaa629a1a53c01e36f043d35777377
+    Prefab: {fileID: 5699132133000770284, guid: 2dce756a678b74746ab6497968e281d4, type: 3}
+  - Stage: 5
+    Seed: 20761119
+    Rooms: 7
+    Doors: 11
+    OneWayDoors: 1
+    BranchingRooms: 4
+    WinningStarts: 1
+    Fingerprint: df7f9e72803dc90045f514295c74135d807ad90e31065a4ec6b69dcc13d24f98
+    Prefab: {fileID: 2577318167837191318, guid: f443292c83685a0478701faafc1e9212, type: 3}
+  - Stage: 6
+    Seed: 20861122
+    Rooms: 7
+    Doors: 12
+    OneWayDoors: 2
+    BranchingRooms: 5
+    WinningStarts: 1
+    Fingerprint: 72b9088dd24a7638a6484c81bdba17b9c2976e94118fc7ff2896d517fe68e295
+    Prefab: {fileID: 1269029545856509657, guid: 152d8ee3f51ad4e4b8fd959863e4ce59, type: 3}
+  - Stage: 7
+    Seed: 20961125
+    Rooms: 8
+    Doors: 13
+    OneWayDoors: 2
+    BranchingRooms: 5
+    WinningStarts: 1
+    Fingerprint: 56c4156c22388347ed9b89fa9407e96706dceb7f50bd8d62c151e859f4d570dc
+    Prefab: {fileID: 3110107352241426937, guid: 16cfbd12c92e66d468d853b718b100c3, type: 3}
+  Campaigns:
+  - {fileID: 11400000, guid: 4ac599f59b188494888cf68a87b9436b, type: 2}

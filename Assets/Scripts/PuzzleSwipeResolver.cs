@@ -4,40 +4,32 @@ using UnityEngine;
 // Resolves gesture geometry only. Availability and movement remain in DoorPuzzleGame.
 public static class PuzzleSwipeResolver
 {
-    public static bool ContainsRoom(LevelDefinition puzzle, int room, Vector2 point)
+    public static bool ContainsRoom(PuzzleBoard puzzle, RoomView room, Vector2 point) => room != null && room.Contains(point);
+
+    public static RoomView RoomAtPoint(PuzzleBoard puzzle, Vector2 point)
     {
-        if (room < 0 || room >= puzzle.Rooms.Length) return false;
-        RoomDefinition definition = puzzle.Rooms[room];
-        Vector2 offset = point - definition.Center;
-        return Mathf.Abs(offset.x) < definition.Size.x * 0.5f &&
-            Mathf.Abs(offset.y) < definition.Size.y * 0.5f;
+        foreach (RoomView room in puzzle.Rooms) if (room.Contains(point)) return room;
+        return null;
     }
 
-    public static int RoomAtPoint(LevelDefinition puzzle, Vector2 point)
-    {
-        for (int i = 0; i < puzzle.Rooms.Length; i++)
-            if (ContainsRoom(puzzle, i, point)) return i;
-        return -1;
-    }
-
-    public static int FindDoor(LevelDefinition puzzle, int currentRoom,
+    public static int FindDoor(PuzzleBoard puzzle, RoomView currentRoom,
         Vector2 start, Vector2 end, Func<int, bool> canUseDoor)
     {
         if (!ContainsRoom(puzzle, currentRoom, start)) return -1;
-        int target = RoomAtPoint(puzzle, end);
+        RoomView target = RoomAtPoint(puzzle, end);
         if (target == currentRoom) return -1;
 
         int best = -1;
         float bestDistance = float.PositiveInfinity;
         for (int i = 0; i < puzzle.Doors.Length; i++)
         {
-            DoorDefinition door = puzzle.Doors[i];
+            DoorView door = puzzle.Doors[i];
             if (!door.Touches(currentRoom)) continue;
-            if (target >= 0)
+            if (target != null)
             {
                 if (door.IsExit || door.OtherRoom(currentRoom) != target) continue;
             }
-            else if (!door.IsExit || !CrossesExit(puzzle.Rooms[currentRoom], door, start, end))
+            else if (!door.IsExit || !CrossesExit(currentRoom, door, start, end))
                 continue;
 
             float distance = DistanceToSegment(door.Position, start, end);
@@ -50,7 +42,7 @@ public static class PuzzleSwipeResolver
         return best >= 0 && canUseDoor(best) ? best : -1;
     }
 
-    private static bool CrossesExit(RoomDefinition room, DoorDefinition door,
+    private static bool CrossesExit(RoomView room, DoorView door,
         Vector2 start, Vector2 end)
     {
         // Cross this particular outer wall near its EXIT, not any arbitrary wall.

@@ -2,19 +2,10 @@ using UnityEngine;
 
 public sealed class PuzzleMusic : MonoBehaviour
 {
-    private AudioSource source;
+    [SerializeField] private AudioSource source;
     private AudioClip menu;
     private AudioClip level1;
     private AudioClip level2;
-
-    private void Awake()
-    {
-        source = gameObject.AddComponent<AudioSource>();
-        source.playOnAwake = false;
-        source.loop = true;
-        source.spatialBlend = 0f;
-        source.volume = 0.45f;
-    }
 
     public void Initialize(AudioClip menuClip, AudioClip level1Clip, AudioClip level2Clip)
     {

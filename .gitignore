@@ -6,6 +6,8 @@
 [Uu]ser[Ss]ettings/
 [Mm]emoryCaptures/
 [Rr]ecordings/
+Assets/_Recovery/
+Assets/_Recovery.meta
 
 # Build output and Android packages
 [Bb]uild/
@@ -17,6 +19,24 @@ APK готовые/
 *_BackUpThisFolder_ButDontShipItWithYourGame/
 *_BurstDebugInformation_DoNotShip/
 .utmp/
+
+# Local notes and development settings
+/LocalDocs/
+/.codex/
+/.agents/
+/.claude/
+/.cursor/
+*.log
+*.tmp
+*.bak
+*.orig
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary test output
+/Assets/Resources/PerformanceTestRun*.json
+/Assets/Resources/PerformanceTestRun*.json.meta
 
 # IDE-generated files
 .vs/
@@ -36,3 +56,8 @@ APK готовые/
 # Local signing credentials
 *.keystore
 *.jks
+*.pfx
+*.p12
+.env
+.env.*
+!.env.example
