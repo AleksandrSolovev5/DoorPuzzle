@@ -1,6 +1,5 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 public enum PuzzleGameState
 {
@@ -40,10 +39,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
     private bool soundEnabled = true;
     private PuzzleProgress progress;
     private PuzzleBoard level;
-    private GameObject levelRoot;
-    private GameObject startRoomHints;
-    private DoorView[] doorViews;
-    private Transform player;
+    private readonly PuzzleInput input = new PuzzleInput();
     private int currentLevelIndex;
     private int currentPuzzleIndex;
     private RoomView currentRoom;
@@ -51,15 +47,6 @@ public sealed class DoorPuzzleGame : MonoBehaviour
     private bool busy;
     private Rect lastCameraArea;
     private Vector2Int lastCameraScreenSize;
-    private bool gestureActive;
-    private bool gestureIsTouch;
-    private int gestureTouchIndex;
-    private int gestureTouchId;
-    private Vector2 gestureStartScreen;
-    private Vector2 gestureStartWorld;
-    private float gestureMaxDistanceSquared;
-    private RoomView gestureRoom;
-    private PuzzleGameState gestureState;
 
     private void Awake()
     {
@@ -76,14 +63,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
         }
 
         mainCamera.backgroundColor = PuzzleVisualStyle.Background;
-        if (progress == null)
-            progress = new PuzzleProgress(catalog.Count,
-                PlayerPrefs.GetInt(catalog.SaveKey, 0), completed =>
-                {
-                    PlayerPrefs.SetInt(catalog.SaveKey, completed);
-                    // Persist at victory, before NEXT or an application shutdown.
-                    PlayerPrefs.Save();
-                });
+        progress = new PuzzleProgress(catalog.Count, PlayerPrefs.GetInt(catalog.SaveKey, 0), SaveProgress);
         ui.Initialize(progress);
         music.Initialize(menuMusic, level1Music, level2Music);
         if (doorCloseSound == null || puzzleCompleteSound == null)
@@ -91,143 +71,32 @@ public sealed class DoorPuzzleGame : MonoBehaviour
         ShowMainMenu();
     }
 
+    private void SaveProgress(int completed)
+    {
+        PlayerPrefs.SetInt(catalog.SaveKey, completed);
+        PlayerPrefs.Save();
+    }
+
     private void Update()
     {
-        if (!CanAcceptGameplayInput())
-        {
-            CancelGesture();
-            return;
-        }
+        if (!CanAcceptGameplayInput()) return;
+        if (!input.Read(ui, out Vector2 start, out Vector2 end, out float distance)) return;
+        if (currentLevelIndex == 1 && !ui.GameplayScreenArea(true).Contains(start)) return;
 
-        if (gestureActive)
+        // Короткое нажатие выбирает комнату или дверь. Свайп задаёт направление.
+        if (distance < minSwipeDistance)
+            TryTap(start);
+        else if (state == PuzzleGameState.Playing)
         {
-            UpdateGesture();
-            return;
-        }
-
-        // Track one finger. Ignore secondary fingers and touch-emulated mouse
-        // events so a single gesture can never produce two moves.
-        if (Touchscreen.current != null)
-        {
-            bool touchInUse = false;
-            for (int i = 0; i < Touchscreen.current.touches.Count; i++)
-            {
-                var touch = Touchscreen.current.touches[i];
-                touchInUse |= touch.press.isPressed || touch.press.wasReleasedThisFrame;
-                if (!touch.press.wasPressedThisFrame) continue;
-                BeginGesture(touch.startPosition.ReadValue());
-                gestureIsTouch = true;
-                gestureTouchIndex = i;
-                gestureTouchId = touch.touchId.ReadValue();
-                if (gestureActive) UpdateGesture();
-                return;
-            }
-            if (touchInUse) return;
-        }
-
-        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
-        {
-            BeginGesture(Mouse.current.position.ReadValue());
-            gestureIsTouch = false;
-            if (gestureActive) UpdateGesture();
+            int door = PuzzleSwipeResolver.FindDoor(level, currentRoom,
+                mainCamera.ScreenToWorldPoint(start), mainCamera.ScreenToWorldPoint(end));
+            TryMoveThroughDoor(door);
         }
     }
 
-    private void BeginGesture(Vector2 screenPosition)
-    {
-        if (ui.IsPointerOverUI(screenPosition)) return;
-        if (currentLevelIndex == 1 && !ui.GameplayScreenArea(true).Contains(screenPosition)) return;
-        gestureActive = true;
-        gestureStartScreen = screenPosition;
-        gestureStartWorld = mainCamera.ScreenToWorldPoint(screenPosition);
-        gestureMaxDistanceSquared = 0f;
-        gestureState = state;
-        gestureRoom = state == PuzzleGameState.Playing &&
-            PuzzleSwipeResolver.ContainsRoom(level, currentRoom, gestureStartWorld) ? currentRoom : null;
-    }
-
-    private void UpdateGesture()
-    {
-        Vector2 position;
-        bool released;
-        if (gestureIsTouch)
-        {
-            Touchscreen screen = Touchscreen.current;
-            if (screen == null || gestureTouchIndex >= screen.touches.Count)
-            {
-                CancelGesture();
-                return;
-            }
-            var touch = screen.touches[gestureTouchIndex];
-            if (touch.touchId.ReadValue() != gestureTouchId ||
-                touch.phase.ReadValue() == UnityEngine.InputSystem.TouchPhase.Canceled)
-            {
-                CancelGesture();
-                return;
-            }
-            position = touch.position.ReadValue();
-            released = touch.press.wasReleasedThisFrame;
-            if (!touch.press.isPressed && !released)
-            {
-                CancelGesture();
-                return;
-            }
-        }
-        else
-        {
-            if (Mouse.current == null)
-            {
-                CancelGesture();
-                return;
-            }
-            position = Mouse.current.position.ReadValue();
-            released = Mouse.current.leftButton.wasReleasedThisFrame;
-            if (!Mouse.current.leftButton.isPressed && !released)
-            {
-                CancelGesture();
-                return;
-            }
-        }
-
-        gestureMaxDistanceSquared = Mathf.Max(gestureMaxDistanceSquared,
-            (position - gestureStartScreen).sqrMagnitude);
-        if (released) EndGesture(position);
-    }
-
-    private void EndGesture(Vector2 screenPosition)
-    {
-        // Clear first: state changes and movement also cancel any pending gesture.
-        gestureActive = false;
-        if (!CanAcceptGameplayInput() || state != gestureState || ui.IsPointerOverUI(screenPosition)) return;
-        float threshold = Mathf.Max(1f, minSwipeDistance);
-        if (gestureMaxDistanceSquared < threshold * threshold)
-        {
-            TryTap(gestureStartScreen);
-            return;
-        }
-        if (state != PuzzleGameState.Playing || gestureRoom != currentRoom) return;
-        Vector2 end = mainCamera.ScreenToWorldPoint(screenPosition);
-        int door = PuzzleSwipeResolver.FindDoor(level, currentRoom,
-            gestureStartWorld, end, CanUseDoor);
-        if (door >= 0) TryMoveThroughDoor(door);
-    }
-
-    private void CancelGesture()
-    {
-        gestureActive = false;
-    }
-
-    private void OnApplicationFocus(bool focused)
-    {
-        if (!focused) CancelGesture();
-    }
-
-    private void OnApplicationPause(bool paused)
-    {
-        if (paused) CancelGesture();
-    }
-
-    private void OnDisable() => CancelGesture();
+    private void OnApplicationFocus(bool focused) { if (!focused) input.Cancel(); }
+    private void OnApplicationPause(bool paused) { if (paused) input.Cancel(); }
+    private void OnDisable() => input.Cancel();
 
     private bool CanUseDoor(int index)
     {
@@ -239,7 +108,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
     private bool TryMoveThroughDoor(int index)
     {
         if (!CanUseDoor(index)) return false;
-        CancelGesture();
+        input.Cancel();
         StartCoroutine(CrossDoor(index));
         return true;
     }
@@ -250,7 +119,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
         Rect area = ui.GameplayScreenArea(currentLevelIndex == 1);
         if (area != lastCameraArea || lastCameraScreenSize != new Vector2Int(Screen.width, Screen.height))
         {
-            CancelGesture();
+            input.Cancel();
             FitPuzzleCamera(area);
         }
     }
@@ -267,8 +136,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
             return;
         }
 
-        // Nearest ownership includes blocked/closed arrows: a miss never picks
-        // a neighbouring parallel door just because that one is usable.
+        // Сначала выбираем ближайшую дверь, затем проверяем доступность.
         DoorView nearest = null;
         float distance = float.PositiveInfinity;
         foreach (DoorView door in level.Doors)
@@ -289,14 +157,14 @@ public sealed class DoorPuzzleGame : MonoBehaviour
         RoomView room = PuzzleSwipeResolver.RoomAtPoint(level, point);
         if (room == null) return;
         currentRoom = room;
-        player.position = room.SpawnPoint.position;
-        player.gameObject.SetActive(true);
+        level.Player.position = room.SpawnPoint.position;
+        level.Player.gameObject.SetActive(true);
         SetState(PuzzleGameState.Playing);
     }
 
+    // Пока персонаж движется и дверь закрывается, второй ход запрещён.
     private IEnumerator CrossDoor(int index)
     {
-        if (!CanUseDoor(index)) yield break;
         DoorView door = level.Doors[index];
         busy = true;
         Vector3 crossing = new Vector3(door.Position.x, door.Position.y, 0);
@@ -317,7 +185,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
 
         currentRoom = nextRoom;
         PlaySoundEffect(doorCloseSound);
-        yield return doorViews[index].AnimateClosed(0.35f);
+        yield return door.AnimateClosed(0.35f);
         RefreshProgress();
         busy = false;
 
@@ -360,7 +228,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
 
     private IEnumerator MovePlayerThroughDoor(Vector3 crossing, Vector3 destination)
     {
-        Vector3 start = player.position;
+        Vector3 start = level.Player.position;
         float beforeDoor = Vector3.Distance(start, crossing);
         float totalDistance = beforeDoor + Vector3.Distance(crossing, destination);
         float traveled = 0f;
@@ -368,12 +236,12 @@ public sealed class DoorPuzzleGame : MonoBehaviour
         while (traveled < totalDistance)
         {
             traveled = Mathf.Min(traveled + PlayerMoveSpeed * Time.deltaTime, totalDistance);
-            player.position = traveled < beforeDoor
+            level.Player.position = traveled < beforeDoor
                 ? Vector3.MoveTowards(start, crossing, traveled)
                 : Vector3.MoveTowards(crossing, destination, traveled - beforeDoor);
             yield return null;
         }
-        player.position = destination;
+        level.Player.position = destination;
     }
 
     public void RestartPuzzle()
@@ -390,7 +258,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
         if (state != PuzzleGameState.MainMenu && state != PuzzleGameState.GameComplete)
             return;
 
-        // PLAY AGAIN retains its existing behavior; PLAY resumes the frontier.
+        // PLAY продолжает кампанию, PLAY AGAIN открывает первую задачу.
         int index = state == PuzzleGameState.GameComplete ? 0 : progress.PlayIndex;
         LoadPuzzle(index);
     }
@@ -439,34 +307,31 @@ public sealed class DoorPuzzleGame : MonoBehaviour
 
     private void SetState(PuzzleGameState nextState)
     {
-        CancelGesture();
+        input.Cancel();
         state = nextState;
         music.PlayForState(nextState, currentLevelIndex);
         ui.ShowState(nextState);
-        if (startRoomHints != null)
-            startRoomHints.SetActive(nextState == PuzzleGameState.ChooseStartRoom);
+        if (level != null)
+            level.StartHints.SetActive(nextState == PuzzleGameState.ChooseStartRoom);
     }
 
     private void ClearPuzzle()
     {
-        // Every replacement path cancels movement before destroying its views.
+        // Останавливаем движение до удаления поля.
         StopAllCoroutines();
-        CancelGesture();
+        input.Cancel();
         if (soundEffects != null) soundEffects.Stop();
-        if (levelRoot != null)
+        if (level != null)
         {
-            levelRoot.SetActive(false);
-            Destroy(levelRoot);
+            level.gameObject.SetActive(false);
+            Destroy(level.gameObject);
+            level = null;
         }
-        levelRoot = null;
-        startRoomHints = null;
-        level = null;
-        doorViews = null;
-        player = null;
         currentRoom = null;
         busy = false;
     }
 
+    // В игре загружаем готовый префаб из каталога, генерация уже завершена.
     private void LoadPuzzle(int index)
     {
         if (index < 0 || index >= catalog.Count) return;
@@ -474,12 +339,8 @@ public sealed class DoorPuzzleGame : MonoBehaviour
         currentPuzzleIndex = index;
         currentLevelIndex = catalog.Puzzles[index].Level - 1;
         level = Instantiate(catalog.Puzzles[index].Prefab, transform);
-        levelRoot = level.gameObject;
-        doorViews = level.Doors;
-        for (int i = 0; i < doorViews.Length; i++) doorViews[i].Index = i;
-        startRoomHints = level.StartHints;
-        player = level.Player;
-        player.gameObject.SetActive(false);
+        for (int i = 0; i < level.Doors.Length; i++) level.Doors[i].Index = i;
+        level.Player.gameObject.SetActive(false);
         mainCamera.orthographic = true;
         mainCamera.backgroundColor = level.Palette.Background;
         ui.SetGameplayPalette(level.Palette);

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-// Directed reachability, not a search for a winning route.
+// Обход в ширину (BFS) определяет, до каких комнат ещё можно добраться.
 public static class PuzzleDeadEnd
 {
     public static bool IsDeadEnd(PuzzleBoard board, RoomView current)
@@ -21,11 +21,15 @@ public static class PuzzleDeadEnd
                 if (next != null && reached.Add(next)) pending.Enqueue(next);
             }
         }
+        // У односторонней двери нужно попасть именно к разрешённому входу.
         foreach (DoorView door in board.Doors)
         {
             if (door.IsClosed) continue;
-            if (door.IsOneWay ? !reached.Contains(door.AllowedFromRoom) :
-                !reached.Contains(door.RoomA) && (door.RoomB == null || !reached.Contains(door.RoomB))) return true;
+            if (door.IsOneWay)
+            {
+                if (!reached.Contains(door.AllowedFromRoom)) return true;
+            }
+            else if (!reached.Contains(door.RoomA) && (door.RoomB == null || !reached.Contains(door.RoomB))) return true;
         }
         return false;
     }

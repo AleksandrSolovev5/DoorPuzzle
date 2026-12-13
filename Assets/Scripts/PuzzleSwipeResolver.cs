@@ -1,11 +1,8 @@
-using System;
 using UnityEngine;
 
-// Resolves gesture geometry only. Availability and movement remain in DoorPuzzleGame.
+// Определяем, на какую дверь указывает свайп. Доступность проверяет контроллер.
 public static class PuzzleSwipeResolver
 {
-    public static bool ContainsRoom(PuzzleBoard puzzle, RoomView room, Vector2 point) => room != null && room.Contains(point);
-
     public static RoomView RoomAtPoint(PuzzleBoard puzzle, Vector2 point)
     {
         foreach (RoomView room in puzzle.Rooms) if (room.Contains(point)) return room;
@@ -13,9 +10,9 @@ public static class PuzzleSwipeResolver
     }
 
     public static int FindDoor(PuzzleBoard puzzle, RoomView currentRoom,
-        Vector2 start, Vector2 end, Func<int, bool> canUseDoor)
+        Vector2 start, Vector2 end)
     {
-        if (!ContainsRoom(puzzle, currentRoom, start)) return -1;
+        if (currentRoom == null || !currentRoom.Contains(start)) return -1;
         RoomView target = RoomAtPoint(puzzle, end);
         if (target == currentRoom) return -1;
 
@@ -37,15 +34,13 @@ public static class PuzzleSwipeResolver
             bestDistance = distance;
             best = i;
         }
-        // Resolve intention before availability. Otherwise aiming at a closed
-        // or reverse one-way door silently selects another parallel door.
-        return best >= 0 && canUseDoor(best) ? best : -1;
+        return best;
     }
 
     private static bool CrossesExit(RoomView room, DoorView door,
         Vector2 start, Vector2 end)
     {
-        // Cross this particular outer wall near its EXIT, not any arbitrary wall.
+        // Свайп наружу должен пересечь стену рядом с выходом.
         Vector2 normal = door.Vertical
             ? new Vector2(Mathf.Sign(door.Position.x - room.Center.x), 0)
             : new Vector2(0, Mathf.Sign(door.Position.y - room.Center.y));
@@ -54,7 +49,6 @@ public static class PuzzleSwipeResolver
         if (before >= 0f || after <= 0f) return false;
         Vector2 crossing = Vector2.Lerp(start, end, -before / (after - before));
         float offset = door.Vertical ? crossing.y - door.Position.y : crossing.x - door.Position.x;
-        // A comfortable corridor twice the visual width of a door.
         return Mathf.Abs(offset) <= DoorView.Width;
     }
 

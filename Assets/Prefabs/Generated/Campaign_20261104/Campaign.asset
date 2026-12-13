@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d46fc02fb63cbf847a58dbe2510cce3e, type: 3}
+  m_Name: Campaign
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleCatalog
+  Puzzles:
+  - Title: Level 1 Puzzle 1
+    Level: 1
+    Prefab: {fileID: 4384023641841831168, guid: 4d6d4b32580b933459be183f0863a691, type: 3}
+  - Title: Level 1 Puzzle 2
+    Level: 1
+    Prefab: {fileID: 4411899774421460756, guid: 1cfcca0cff985bf4391c884118d6e7c9, type: 3}
+  - Title: Level 1 Puzzle 3
+    Level: 1
+    Prefab: {fileID: 9202279069141362885, guid: bff6455daf86aef418184d8f5341e2c4, type: 3}
+  - Title: Level 1 Puzzle 4
+    Level: 1
+    Prefab: {fileID: 2936130034883606642, guid: 3960f02d38205d447948f21f3a50782d, type: 3}
+  - Title: Level 2 Puzzle 1
+    Level: 2
+    Prefab: {fileID: 7033139284043006890, guid: ec8afeaf8dc18a54e93eee91482c16a4, type: 3}
+  - Title: Level 2 Puzzle 2
+    Level: 2
+    Prefab: {fileID: 8306818835654877961, guid: 50b0fc87f306a8942a9f30301cbe40c2, type: 3}
+  - Title: Level 2 Puzzle 3
+    Level: 2
+    Prefab: {fileID: 3216514967330812413, guid: 29e563923930210418e840ca296decf6, type: 3}
+  - Title: Level 2 Puzzle 4
+    Level: 2
+    Prefab: {fileID: 2183983818812082459, guid: 4678e6450e62f204297957ae08e7ddab, type: 3}
+  SaveId: route.v1.20261104

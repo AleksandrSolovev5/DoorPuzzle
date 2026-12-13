@@ -1,78 +1,27 @@
-// Restored from the original generator; editor-only, excluded from player builds.
-namespace DoorPuzzle.EditorGeneration
-{
 using System;
 
-public enum PuzzleTheme
-{
-    Mint,
-    Sky,
-    Sand,
-    Lilac,
-    Coral,
-    Teal,
-    Violet,
-    Rose
-}
-
-public enum PuzzleRoomLayout { Compact, WideRooms, TallRooms }
-
-// All degree settings count interior doors only; EXIT is never a neighbour.
-// DoorCount includes EXIT. DeadEndCount counts non-exit rooms with one
-// interior door. Branching: 0 = any, 1 = three doors in one room,
-// 2 = three distinct neighbouring rooms.
-[Serializable]
+// Номер ступени в коде начинается с нуля. На каждом уровне четыре задачи.
 public sealed class PuzzleConfig
 {
-    public readonly int RoomCount;
-    public readonly int DoorCount;
-    public readonly int DeadEndCount;
-    public readonly int Branching;
-    public readonly int Seed;
-    public readonly PuzzleTheme VisualTheme;
-    public readonly bool AllowLeafRooms;
-    public readonly int MinRoomDegree;
-    public readonly int PreferredStartMinDegree;
+    public readonly int Rooms;
+    public readonly int Doors;
+    public readonly int OneWayDoors;
     public readonly int MinBranchingRooms;
-    public readonly int MinWrongStartSurvivalMoves;
-    public readonly PuzzleAtmosphere Atmosphere;
-    public readonly PuzzleRoomLayout RoomLayout;
-    public readonly int LongRoomSpan;
-    public readonly int MinElongatedRooms;
-    public readonly int MinDistinctBranchingRooms;
-    public readonly int OneWayDoorCount; // Internal doors only; 0, 1 or 2.
-    public readonly float MaxLayoutAspectRatio; // 0 keeps the existing layout rules.
+    public readonly int Seed;
 
-    public PuzzleConfig(int roomCount, int doorCount, int deadEndCount,
-        int branching, int seed, PuzzleTheme visualTheme,
-        bool allowLeafRooms = false, int minRoomDegree = 2,
-        int preferredStartMinDegree = 3, int minBranchingRooms = 1,
-        int minWrongStartSurvivalMoves = 0,
-        PuzzleAtmosphere atmosphere = PuzzleAtmosphere.Light,
-        PuzzleRoomLayout roomLayout = PuzzleRoomLayout.Compact,
-        int longRoomSpan = 2, int minElongatedRooms = 0,
-        int minDistinctBranchingRooms = 0, int oneWayDoorCount = 0,
-        float maxLayoutAspectRatio = 0f)
+    public PuzzleConfig(int stage, int campaignSeed)
     {
-        RoomCount = roomCount;
-        DoorCount = doorCount;
-        DeadEndCount = deadEndCount;
-        Branching = branching;
-        Seed = seed;
-        VisualTheme = visualTheme;
-        AllowLeafRooms = allowLeafRooms;
-        MinRoomDegree = minRoomDegree;
-        PreferredStartMinDegree = preferredStartMinDegree;
-        MinBranchingRooms = minBranchingRooms;
-        MinWrongStartSurvivalMoves = minWrongStartSurvivalMoves;
-        Atmosphere = atmosphere;
-        RoomLayout = roomLayout;
-        LongRoomSpan = longRoomSpan;
-        MinElongatedRooms = minElongatedRooms;
-        MinDistinctBranchingRooms = minDistinctBranchingRooms;
-        OneWayDoorCount = oneWayDoorCount;
-        MaxLayoutAspectRatio = maxLayoutAspectRatio;
-    }
-}
+        if (stage < 0 || stage >= 8) throw new ArgumentOutOfRangeException(nameof(stage));
+        Seed = unchecked(campaignSeed + stage * 100003);
+        Rooms = 3 + stage - stage / 3;  // 3, 4, 5, 5, 6, 7, 7, 8
+        Doors = stage == 0 ? 4 : stage + 5;
+        if (stage >= 4) Doors++;       // Выход тоже входит в число дверей.
 
+        if (stage >= 4) OneWayDoors = 1;
+        if (stage >= 6) OneWayDoors = 2;
+
+        // Сколько комнат должны иметь хотя бы три внутренние двери.
+        int[] minimum = { 1, 2, 1, 3, 3, 4, 5, 5 };
+        MinBranchingRooms = minimum[stage];
+    }
 }
