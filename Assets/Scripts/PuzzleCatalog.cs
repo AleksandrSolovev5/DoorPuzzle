@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 
+// Каталог хранится в файле Campaign.asset. Каждая запись связывает уровень с префабом задачи.
 [CreateAssetMenu(menuName = "Door Puzzle/Catalog")]
 public sealed class PuzzleCatalog : ScriptableObject
 {
@@ -14,8 +15,10 @@ public sealed class PuzzleCatalog : ScriptableObject
     public Entry[] Puzzles;
     [Tooltip("Идентификатор для сохранения прогресса кампании.")]
     public string SaveId;
+    // По этому ключу контроллер читает и сохраняет прогресс выбранной кампании.
     public string SaveKey => string.IsNullOrEmpty(SaveId) ? PuzzleProgress.SaveKey : "DoorPuzzle.Campaign." + SaveId;
     public int Count => Puzzles.Length;
+    // Задачи одного уровня идут подряд. Считаем предыдущие записи того же уровня, начиная с номера 1.
     public int NumberInLevel(int index)
     {
         int number = 1;

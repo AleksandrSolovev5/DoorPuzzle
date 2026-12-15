@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// A quiet warm wash behind the existing menu composition.
+// Два треугольника образуют фон меню. Разные цвета верхних и нижних вершин дают плавный переход.
 public sealed class PuzzleMenuBackdrop : MaskableGraphic
 {
     protected override void OnPopulateMesh(VertexHelper mesh)

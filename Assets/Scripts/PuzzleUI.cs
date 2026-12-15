@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 
+// Панели и надписи сохранены в Main. Контроллер передаёт сюда состояние игры и прогресс.
 public sealed class PuzzleUI : MonoBehaviour
 {
 
@@ -58,8 +59,8 @@ public sealed class PuzzleUI : MonoBehaviour
 
     public Rect GameplayScreenArea(bool spacious = false)
     {
-        // Reserve the same HUD and footer spacing for both level atmospheres.
-        // ScreenSpaceOverlay canvas units become pixels through its scale factor.
+        // Из безопасной области экрана вычитаем место для счётчиков и нижних кнопок.
+        // Масштаб Canvas переводит отступы интерфейса в пиксели экрана.
         float scale = uiCanvas.scaleFactor;
         Rect safe = Screen.safeArea;
         float side = Mathf.Min((spacious ? 20f : 60f) * scale, safe.width * 0.12f);
@@ -69,6 +70,7 @@ public sealed class PuzzleUI : MonoBehaviour
             Mathf.Max(1f, safe.width - side * 2f), Mathf.Max(1f, safe.height - top - bottom));
     }
 
+    // Выбор старта и движение используют одну панель. Подсказка видна только до выбора комнаты.
     public void ShowState(PuzzleGameState state)
     {
         GameObject activePanel;
@@ -106,8 +108,7 @@ public sealed class PuzzleUI : MonoBehaviour
         chooseStartHint.SetActive(state == PuzzleGameState.ChooseStartRoom);
     }
 
-    // A direct UI raycast works for both mouse and touch and does not depend
-    // on whether EventSystem.Update has already processed this frame's input.
+    // Проверяем попадание в интерфейс сразу в точке касания, чтобы нажатие кнопки не вызвало ход.
     public bool IsPointerOverUI(Vector2 screenPosition)
     {
         if (EventSystem.current == null) return false;
@@ -123,6 +124,7 @@ public sealed class PuzzleUI : MonoBehaviour
         UpdateSafeAreas();
     }
 
+    // Переводим безопасные границы экрана в доли ширины и высоты для привязки панелей.
     private void UpdateSafeAreas()
     {
         if (Screen.width <= 0 || Screen.height <= 0) return;

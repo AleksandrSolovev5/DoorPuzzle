@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-// Only controls saved menu objects. Buttons use persistent Inspector events.
+// Кнопки меню связаны с методами через On Click в сцене Main.
 public sealed class PuzzleMainMenu : MonoBehaviour
 {
     [SerializeField] private RectTransform composition;
@@ -12,6 +12,7 @@ public sealed class PuzzleMainMenu : MonoBehaviour
         FitComposition();
     }
 
+    // Подбираем единый масштаб по ширине и высоте, сохраняя пропорции меню.
     private void FitComposition()
     {
         if (composition == null) return;
@@ -20,6 +21,7 @@ public sealed class PuzzleMainMenu : MonoBehaviour
         composition.localScale = Vector3.one * Mathf.Max(0.01f, scale);
     }
 
+    // Пока открыты настройки, блокируем нажатия на кнопки под окном.
     public void OpenSettings()
     {
         menuInteraction.interactable = false;

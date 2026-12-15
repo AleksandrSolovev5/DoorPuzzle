@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
+// Окно редактора для создания и подключения кампании. На телефоне генератор не запускается.
 public sealed class PuzzleGeneratorWindow : EditorWindow
 {
     [SerializeField] private int seed = 20261104;
@@ -34,6 +35,7 @@ public sealed class PuzzleGeneratorWindow : EditorWindow
     {
         seed = EditorGUILayout.IntField("Seed кампании", seed);
         Row("Задача", "Комнаты", "Двери", "Стрелки", "Развилки (мин.)");
+        // Таблица показывает те же параметры, с которыми будет создаваться каждая задача.
         for (int i = 0; i < 8; i++)
         {
             var config = new PuzzleConfig(i, seed);
@@ -51,6 +53,7 @@ public sealed class PuzzleGeneratorWindow : EditorWindow
         }
     }
 
+    // Собираем кампанию в новой папке. Текущая сцена продолжает использовать прежний каталог.
     public static PuzzleCatalog Generate(int seed)
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Stop Play first");
@@ -60,12 +63,14 @@ public sealed class PuzzleGeneratorWindow : EditorWindow
         if (string.IsNullOrEmpty(guid)) throw new IOException("Не удалось создать папку кампании");
         folder = AssetDatabase.GUIDToAssetPath(guid);
         var catalog = CreateInstance<PuzzleCatalog>();
+        // Кампании с одинаковым seed и версией алгоритма используют общий прогресс.
         catalog.SaveId = "route.v1." + seed;
         catalog.Puzzles = new PuzzleCatalog.Entry[8];
         try
         {
             for (int i = 0; i < catalog.Count; i++)
             {
+                // Например, индекс 4 даёт уровень 2 и первую задачу внутри него.
                 int level = i / 4 + 1;
                 int number = i % 4 + 1;
                 var config = new PuzzleConfig(i, seed);
@@ -91,6 +96,7 @@ public sealed class PuzzleGeneratorWindow : EditorWindow
         }
     }
 
+    // После проверки меняем ссылку Catalog у контроллера и сохраняем сцену Main.
     public static void Activate(PuzzleCatalog catalog)
     {
         var game = UnityEngine.Object.FindAnyObjectByType<DoorPuzzleGame>();

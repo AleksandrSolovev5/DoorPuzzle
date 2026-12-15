@@ -16,11 +16,12 @@ public sealed class PuzzleMusic : MonoBehaviour
             Debug.LogError("Background music references are missing on DoorPuzzleGame in the main scene.");
     }
 
+    // Для меню и каждого из двух уровней предусмотрены отдельные музыкальные дорожки.
     public void PlayForState(PuzzleGameState state, int levelIndex)
     {
         AudioClip clip = state == PuzzleGameState.MainMenu || state == PuzzleGameState.PuzzleSelection
             ? menu : levelIndex == 0 ? level1 : level2;
-        // Keep the track's position across puzzles, retries and result overlays.
+        // При повторе задачи или показе результата продолжаем тот же трек с текущего места.
         if (source.clip == clip) return;
         source.Stop();
         source.clip = clip;
@@ -29,7 +30,7 @@ public sealed class PuzzleMusic : MonoBehaviour
 
     public void SetMusicEnabled(bool enabled)
     {
-        // Muting preserves playback position and the selected level's track.
+        // Приглушаем источник, чтобы при включении музыки сохранить позицию воспроизведения.
         source.mute = !enabled;
     }
 

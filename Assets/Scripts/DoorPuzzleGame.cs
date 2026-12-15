@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
+// Состояние определяет, какую панель видит игрок и какие действия ему доступны.
 public enum PuzzleGameState
 {
     MainMenu,
@@ -13,6 +14,7 @@ public enum PuzzleGameState
     PuzzleSelection
 }
 
+// Контроллер связывает выбранную задачу, ввод игрока, движение персонажа и смену экранов.
 public sealed class DoorPuzzleGame : MonoBehaviour
 {
     [Header("Background music")]
@@ -38,6 +40,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
     [SerializeField] private AudioSource soundEffects;
     private bool soundEnabled = true;
     private PuzzleProgress progress;
+    // Здесь level хранит экземпляр одной задачи. Номер уровня хранится отдельно в currentLevelIndex.
     private PuzzleBoard level;
     private readonly PuzzleInput input = new PuzzleInput();
     private int currentLevelIndex;
@@ -48,6 +51,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
     private Rect lastCameraArea;
     private Vector2Int lastCameraScreenSize;
 
+    // При запуске сцены загружаем прогресс выбранной кампании и готовим главное меню.
     private void Awake()
     {
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -71,19 +75,21 @@ public sealed class DoorPuzzleGame : MonoBehaviour
         ShowMainMenu();
     }
 
+    // Сохраняем число пройденных задач. При повторном запуске все двери на поле снова открыты.
     private void SaveProgress(int completed)
     {
         PlayerPrefs.SetInt(catalog.SaveKey, completed);
         PlayerPrefs.Save();
     }
 
+    // Unity вызывает Update каждый кадр. Обрабатываем жест один раз, когда игрок отпустил палец или кнопку.
     private void Update()
     {
         if (!CanAcceptGameplayInput()) return;
         if (!input.Read(ui, out Vector2 start, out Vector2 end, out float distance)) return;
         if (currentLevelIndex == 1 && !ui.GameplayScreenArea(true).Contains(start)) return;
 
-        // Короткое нажатие выбирает комнату или дверь. Свайп задаёт направление.
+        // Различаем нажатие и свайп по максимальному смещению от начальной точки.
         if (distance < minSwipeDistance)
             TryTap(start);
         else if (state == PuzzleGameState.Playing)
@@ -94,10 +100,12 @@ public sealed class DoorPuzzleGame : MonoBehaviour
         }
     }
 
+    // Если игра ушла в фон, незаконченный жест при возвращении нужно сбросить.
     private void OnApplicationFocus(bool focused) { if (!focused) input.Cancel(); }
     private void OnApplicationPause(bool paused) { if (paused) input.Cancel(); }
     private void OnDisable() => input.Cancel();
 
+    // Для хода нужна открытая дверь текущей комнаты, через которую можно пройти с этой стороны.
     private bool CanUseDoor(int index)
     {
         return state == PuzzleGameState.Playing && !busy && level != null &&
@@ -105,6 +113,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
             !level.Doors[index].IsClosed && level.Doors[index].CanTraverseFrom(currentRoom);
     }
 
+    // Нажатие и свайп проходят одну и ту же проверку перед запуском движения.
     private bool TryMoveThroughDoor(int index)
     {
         if (!CanUseDoor(index)) return false;
@@ -113,6 +122,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
         return true;
     }
 
+    // После изменения размера окна или доступной области заново подгоняем камеру под поле.
     private void LateUpdate()
     {
         if (level == null) return;
@@ -129,6 +139,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
         if (!CanAcceptGameplayInput() || ui.IsPointerOverUI(screenPosition)) return;
         if (currentLevelIndex == 1 && !ui.GameplayScreenArea(true).Contains(screenPosition)) return;
 
+        // Касание задано в пикселях экрана, а комнаты и двери расположены в координатах сцены.
         Vector3 world = mainCamera.ScreenToWorldPoint(screenPosition);
         if (state == PuzzleGameState.ChooseStartRoom)
         {
@@ -136,7 +147,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
             return;
         }
 
-        // Сначала выбираем ближайшую дверь, затем проверяем доступность.
+        // Выбираем ближайшую дверь до проверки доступности, чтобы не пройти через соседнюю по ошибке.
         DoorView nearest = null;
         float distance = float.PositiveInfinity;
         foreach (DoorView door in level.Doors)
@@ -144,6 +155,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
             float candidate = ((Vector2)world - door.Position).sqrMagnitude;
             if (candidate < distance) { nearest = door; distance = candidate; }
         }
+        // Переводим размер области нажатия из пикселей в единицы сцены с учётом масштаба камеры.
         float pixelsPerUnit = Screen.height / (2f * mainCamera.orthographicSize);
         float density = Application.isMobilePlatform && Screen.dpi > 0 ? Mathf.Clamp(Screen.dpi / 160f, 1, 4) : 1;
         float radius = Mathf.Max(0.36f, Mathf.Max(44f * ui.PixelScale, 22f * density) / pixelsPerUnit);
@@ -151,6 +163,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
             TryMoveThroughDoor(nearest.Index);
     }
 
+    // Старт выбирает сам игрок. После выбора комнаты касания управляют переходами.
     private void TryChooseStartRoom(Vector2 point)
     {
         if (state != PuzzleGameState.ChooseStartRoom || busy) return;
@@ -172,6 +185,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
         Vector3 destination;
         if (door.IsExit)
         {
+            // За выходом нет комнаты, поэтому продолжаем движение за стену в направлении двери.
             Vector2 outward = (door.Position - currentRoom.Center).normalized;
             destination = crossing + new Vector3(outward.x, outward.y, 0) * 0.6f;
         }
@@ -181,6 +195,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
             destination = new Vector3(center.x, center.y, 0);
         }
 
+        // Корутина ждёт окончания движения и только потом запускает закрытие двери.
         yield return MovePlayerThroughDoor(crossing, destination);
 
         currentRoom = nextRoom;
@@ -189,6 +204,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
         RefreshProgress();
         busy = false;
 
+        // Победа возможна только при выходе последним ходом. В остальных случаях проверяем тупик.
         if (door.IsExit && level.ClosedCount == level.Doors.Length)
         {
             CompletePuzzle();
@@ -199,6 +215,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
         }
     }
 
+    // По следующей записи каталога определяем, закончилась одна задача, уровень или вся игра.
     private void CompletePuzzle()
     {
         progress.Complete(currentPuzzleIndex);
@@ -226,6 +243,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
         if (!enabled) soundEffects.Stop();
     }
 
+    // Ведём персонажа через центр проёма, чтобы он не срезал путь сквозь стену.
     private IEnumerator MovePlayerThroughDoor(Vector3 crossing, Vector3 destination)
     {
         Vector3 start = level.Player.position;
@@ -235,6 +253,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
 
         while (traveled < totalDistance)
         {
+            // Скорость задана в единицах в секунду. deltaTime даёт время с предыдущего кадра.
             traveled = Mathf.Min(traveled + PlayerMoveSpeed * Time.deltaTime, totalDistance);
             level.Player.position = traveled < beforeDoor
                 ? Vector3.MoveTowards(start, crossing, traveled)
@@ -244,6 +263,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
         level.Player.position = destination;
     }
 
+    // Загружаем свежую копию того же поля, чтобы вернуть все двери в исходное состояние.
     public void RestartPuzzle()
     {
         if (state != PuzzleGameState.ChooseStartRoom &&
@@ -253,6 +273,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
         LoadPuzzle(currentPuzzleIndex);
     }
 
+    // Обе кнопки запуска вызывают этот метод через событие On Click в сцене Main.
     public void StartGame()
     {
         if (state != PuzzleGameState.MainMenu && state != PuzzleGameState.GameComplete)
@@ -305,6 +326,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
             state == PuzzleGameState.Playing);
     }
 
+    // При смене состояния сбрасываем жест и обновляем музыку, панели и подсказки старта.
     private void SetState(PuzzleGameState nextState)
     {
         input.Cancel();
@@ -338,6 +360,7 @@ public sealed class DoorPuzzleGame : MonoBehaviour
         ClearPuzzle();
         currentPuzzleIndex = index;
         currentLevelIndex = catalog.Puzzles[index].Level - 1;
+        // Закрытие дверей меняет только созданную копию. Сам префаб остаётся в исходном состоянии.
         level = Instantiate(catalog.Puzzles[index].Prefab, transform);
         for (int i = 0; i < level.Doors.Length; i++) level.Doors[i].Index = i;
         level.Player.gameObject.SetActive(false);
@@ -349,11 +372,13 @@ public sealed class DoorPuzzleGame : MonoBehaviour
         SetState(PuzzleGameState.ChooseStartRoom);
     }
 
+    // Подбираем масштаб по более тесной стороне доступной области и оставляем запас в 5 %.
     private void FitPuzzleCamera(Rect area)
     {
         if (Screen.width <= 0 || Screen.height <= 0) return;
         float pixels = Mathf.Min(area.width / level.BoundsSize.x, area.height / level.BoundsSize.y) * 0.95f;
         mainCamera.orthographicSize = Screen.height / (2f * pixels);
+        // Центр свободной области может быть смещён из-за верхней панели и нижних кнопок.
         Vector2 center = level.BoundsCenter - (area.center - new Vector2(Screen.width, Screen.height) * 0.5f) / pixels;
         mainCamera.transform.position = new Vector3(center.x, center.y, -10);
         lastCameraArea = area;

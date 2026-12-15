@@ -5,6 +5,7 @@ using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
+// Назначаем значок приложения при загрузке редактора и перед сборкой Android.
 [InitializeOnLoad]
 public sealed class AndroidIconSetup : IPreprocessBuildWithReport
 {
@@ -41,7 +42,7 @@ public sealed class AndroidIconSetup : IPreprocessBuildWithReport
     private static void SetAdaptiveIcons(NamedBuildTarget target,
         Texture2D artwork, Texture2D transparent)
     {
-        // Android 8+ adaptive icons only. The launcher applies its own shape.
+        // Для адаптивных значков Android 8 и новее форму рамки выбирает система.
         PlatformIconKind kind = AndroidPlatformIconKind.Adaptive;
         PlatformIcon[] slots = PlayerSettings.GetPlatformIcons(target, kind);
         foreach (PlatformIcon slot in slots)

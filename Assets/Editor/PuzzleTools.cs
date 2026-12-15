@@ -9,6 +9,7 @@ using UnityEditor.SceneManagement;
 // Проверяем сохранённые ссылки и проходим маршрут без запуска анимации.
 public static class PuzzleTools
 {
+    // F11 проверяет активную кампанию, компоненты сцены и привязки кнопок.
     [MenuItem("Door Puzzle/Validate campaign _F11")]
     public static void ValidateAssets()
     {
@@ -26,6 +27,7 @@ public static class PuzzleTools
         Debug.Log("CAMPAIGN_OK: " + catalog.Count + " prefab routes, room links, EXIT, wall alignment, saved buttons and no Missing Script.");
     }
 
+    // Проверяем порядок задач, связи комнат, расположение дверей и контрольный маршрут.
     public static void ValidateCatalog(PuzzleCatalog catalog)
     {
         Require(catalog && catalog.Count == 8, "Expected eight puzzles");
@@ -43,6 +45,7 @@ public static class PuzzleTools
                 Require(door && board.Rooms.Contains(door.RoomA), entry.Title + ": invalid RoomA");
                 Require(door.IsExit ? door.RoomB == null && !door.IsOneWay : board.Rooms.Contains(door.RoomB) && door.RoomA != door.RoomB,
                     entry.Title + ": invalid RoomB or EXIT direction");
+                // Координата двери должна совпадать с границей комнаты с учётом погрешности вычислений.
                 var a = door.RoomA; float tolerance = 0.02f;
                 Require(door.Vertical ? Mathf.Abs(Mathf.Abs(door.Position.x - a.Center.x) - a.Size.x / 2) < tolerance :
                     Mathf.Abs(Mathf.Abs(door.Position.y - a.Center.y) - a.Size.y / 2) < tolerance, entry.Title + ": door off RoomA wall");
@@ -56,6 +59,7 @@ public static class PuzzleTools
             foreach (var transform in board.GetComponentsInChildren<Transform>(true))
                 Require(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(transform.gameObject) == 0, entry.Title + ": Missing Script");
             Require(board.Rooms.Contains(board.TestStart) && board.TestRoute.Length == board.Doors.Length, entry.Title + ": fill test route");
+            // Идём по маршруту от стартовой комнаты. Множество used позволяет заметить повторный проход.
             var used = new System.Collections.Generic.HashSet<DoorView>();
             RoomView current = board.TestStart;
             foreach (var door in board.TestRoute)
@@ -73,6 +77,7 @@ public static class PuzzleTools
         if (!condition) throw new InvalidOperationException(message);
     }
 
+    // Перед сборкой APK проверяем сцену, чтобы обнаружить повреждённые ссылки ещё в редакторе.
     [MenuItem("Door Puzzle/Build Android APK _F6")]
     public static void BuildAndroid()
     {

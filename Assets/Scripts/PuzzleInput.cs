@@ -17,6 +17,7 @@ public sealed class PuzzleInput
         finger = null;
     }
 
+    // Возвращаем начало, конец и максимальное смещение только после завершения жеста вне интерфейса.
     public bool Read(PuzzleUI ui, out Vector2 start, out Vector2 end, out float distance)
     {
         start = end = Vector2.zero;
@@ -25,6 +26,7 @@ public sealed class PuzzleInput
 
         if (finger != null)
         {
+            // Если устройство сменилось, палец другой или касание отменено, сбрасываем жест.
             if (finger.device != Touchscreen.current || finger.touchId.ReadValue() != fingerId ||
                 finger.phase.ReadValue() == UnityEngine.InputSystem.TouchPhase.Canceled)
             {
@@ -41,6 +43,7 @@ public sealed class PuzzleInput
         ButtonControl press = finger != null ? finger.press : Mouse.current.leftButton;
         start = origin;
         end = finger != null ? finger.position.ReadValue() : Mouse.current.position.ReadValue();
+        // Даже если палец вернулся к началу, длинное движение не должно считаться нажатием.
         maxDistance = Mathf.Max(maxDistance, Vector2.Distance(start, end));
         if (press.isPressed && !press.wasReleasedThisFrame) return false;
 
@@ -49,6 +52,7 @@ public sealed class PuzzleInput
         return press.wasReleasedThisFrame && !ui.IsPointerOverUI(end);
     }
 
+    // Сначала ищем новое касание. Пока экран занят пальцем, ввод мыши пропускаем.
     private bool Begin(PuzzleUI ui)
     {
         bool touching = false;

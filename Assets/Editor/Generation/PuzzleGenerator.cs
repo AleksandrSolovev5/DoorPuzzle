@@ -9,15 +9,17 @@ public static class PuzzleGenerator
     private static readonly Vector2Int[] Directions =
         { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
 
+    // Строим один выигрышный маршрут. Ограничиваем поиск 500 попытками на случай неподходящих параметров.
     public static PuzzlePlan Generate(PuzzleConfig config)
     {
+        // Создаём генератор один раз, чтобы при повторной попытке получить другие шаги.
         var random = new Random(config.Seed);
         for (int attempt = 0; attempt < 500; attempt++)
         {
             var path = Walk(config, random);
             if (path == null || !HasEnoughChoices(path, config)) continue;
 
-            // Выход делаем на внешней стене последней комнаты.
+            // Для выхода годится стена, за которой нет другой комнаты.
             Vector2Int last = path[path.Count - 1];
             var exits = new List<Vector2Int>();
             foreach (var direction in Directions)
@@ -29,13 +31,15 @@ public static class PuzzleGenerator
         throw new InvalidOperationException("Не удалось построить задачу. Измените seed: " + config.Seed);
     }
 
+    // Случайное блуждание по сетке 3 × 3. На каждом шаге выбираем допустимого соседа.
     private static List<Vector2Int> Walk(PuzzleConfig config, Random random)
     {
         var start = new Vector2Int(random.Next(3), random.Next(3));
+        // В path сохраняем все шаги, а в visited каждую комнату учитываем один раз.
         var path = new List<Vector2Int> { start };
         var visited = new HashSet<Vector2Int> { start };
 
-        // Последнюю дверь оставляем для выхода. Для остальных нужны соседние клетки.
+        // Четыре двери — это три перехода и выход. Вместе со стартом получаем четыре записи в path.
         while (path.Count < config.Doors)
         {
             var current = path[path.Count - 1];
@@ -46,11 +50,14 @@ public static class PuzzleGenerator
             {
                 var next = current + direction;
                 if (next.x < 0 || next.x >= 3 || next.y < 0 || next.y >= 3) continue;
+                // Когда все комнаты уже есть, разрешаем только возвраты.
                 if (missing == 0 && !visited.Contains(next)) continue;
+                // Если шагов осталось ровно по числу недостающих комнат, каждый шаг должен вести в новую.
                 if (missing == movesLeft && visited.Contains(next)) continue;
                 if (Passages(path, current, next) >= 2) continue;
                 options.Add(next);
             }
+            // Из тупика продолжить маршрут нельзя. Generate начнёт новую попытку.
             if (options.Count == 0) return null;
             var chosen = options[random.Next(options.Count)];
             path.Add(chosen);
@@ -69,6 +76,7 @@ public static class PuzzleGenerator
         return count;
     }
 
+    // Отбрасываем пути с совпадающими началом и концом или слишком малым числом развилок.
     private static bool HasEnoughChoices(List<Vector2Int> path, PuzzleConfig config)
     {
         var rooms = new HashSet<Vector2Int>(path);
@@ -77,6 +85,7 @@ public static class PuzzleGenerator
         bool threeNeighbours = false;
         foreach (var room in rooms)
         {
+            // Две двери в одной стене дают два прохода, но только одну соседнюю комнату.
             int doors = 0;
             int neighbours = 0;
             foreach (var direction in Directions)
@@ -89,6 +98,7 @@ public static class PuzzleGenerator
             if (doors >= 3) branches++;
             if (neighbours >= 3) threeNeighbours = true;
         }
+        // Для задач со стрелками нужна хотя бы одна комната с тремя разными соседями.
         if (config.OneWayDoors > 0 && !threeNeighbours) return false;
         return branches >= config.MinBranchingRooms;
     }

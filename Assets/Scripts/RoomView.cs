@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// A room is authored in Prefab Mode. SpawnPoint is the pawn's resting position.
+// Размер комнаты задаёт границы пола, а SpawnPoint — место остановки персонажа.
 public sealed class RoomView : MonoBehaviour
 {
     public Vector2 Size = new Vector2(1.8f, 1.8f);
@@ -11,6 +11,7 @@ public sealed class RoomView : MonoBehaviour
         Transform floor = transform.Find("Floor");
         if (floor) floor.localScale = new Vector3(Size.x, Size.y, 1);
     }
+    // Сравниваем смещение от центра с половиной ширины и высоты комнаты.
     public bool Contains(Vector2 point)
     {
         Vector2 offset = point - Center;

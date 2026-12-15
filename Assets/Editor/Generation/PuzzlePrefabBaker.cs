@@ -11,6 +11,7 @@ namespace DoorPuzzle.EditorGeneration
     {
         const string Templates = "Assets/Prefabs/Authored/";
 
+        // Создаём экземпляр общего шаблона, сохраняя связь с исходным префабом Unity.
         static GameObject Instance(string name, Transform parent)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(Templates + name + ".prefab");
@@ -20,6 +21,7 @@ namespace DoorPuzzle.EditorGeneration
             return copy;
         }
 
+        // Собираем поле на временном объекте. После сохранения префаба удаляем его из сцены.
         public static PuzzleBoard Bake(PuzzlePlan data, PuzzleAtmosphere atmosphere, string path)
         {
             var root = new GameObject(System.IO.Path.GetFileNameWithoutExtension(path));
@@ -56,6 +58,7 @@ namespace DoorPuzzle.EditorGeneration
                     Wall(data, palette.Wall, i, root.transform, false, y - h, x - w, x + w);
                     Wall(data, palette.Wall, i, root.transform, false, y + h, x - w, x + w);
                 }
+                // Все комнаты уже созданы. Теперь номера из плана можно заменить ссылками на RoomView.
                 board.Doors = new DoorView[data.Doors.Length];
                 for (int i = 0; i < data.Doors.Length; i++)
                 {
@@ -73,10 +76,12 @@ namespace DoorPuzzle.EditorGeneration
                 }
                 board.Player = Instance("Player", root.transform).transform;
                 board.Player.gameObject.SetActive(false);
+                // Первой в списке стоит стартовая комната контрольного маршрута. Игрок может выбрать другую.
                 board.TestStart = board.Rooms[0];
                 board.TestRoute = board.Doors; // Двери создаются в порядке прохождения.
                 var bounds = new Bounds(board.Rooms[0].Center, Vector3.zero);
                 foreach (var renderer in root.GetComponentsInChildren<SpriteRenderer>(true)) bounds.Encapsulate(renderer.bounds);
+                // Добавляем место за выходом, чтобы персонаж оставался в кадре до конца хода.
                 foreach (var door in board.Doors.Where(d => d.IsExit))
                     bounds.Encapsulate(door.Position + (door.Position - door.RoomA.Center).normalized * .8f);
                 board.BoundsCenter = bounds.center;
@@ -97,11 +102,13 @@ namespace DoorPuzzle.EditorGeneration
             copy.color = color;
         }
 
+        // Сортируем проёмы вдоль стены и строим сплошные участки между ними.
         static void Wall(PuzzlePlan data, Color wallColor, int room, Transform parent, bool vertical, float coordinate, float start, float end)
         {
             var openings = data.Doors.Where(d => d.Touches(room) && d.Vertical == vertical &&
                 Mathf.Abs((vertical ? d.Position.x : d.Position.y) - coordinate) < .01f)
                 .OrderBy(d => vertical ? d.Position.y : d.Position.x);
+            // Курсор хранит начало следующего участка стены. После каждой двери переносим его за проём.
             float cursor = start;
             foreach (var door in openings)
             {

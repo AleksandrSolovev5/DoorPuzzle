@@ -1,7 +1,6 @@
 using UnityEngine;
 
-// Environment and HUD ink vary by level. Buttons, doors, EXIT and pawn retain
-// the shared PuzzleVisualStyle palette in both atmospheres.
+// Тема уровня меняет фон, комнаты и подписи. Цвета дверей и персонажа остаются общими.
 public sealed class PuzzlePalette
 {
     private static readonly PuzzlePalette Light = new PuzzlePalette(false);

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Shared presentation only: no puzzle rules or generation settings live here.
+// Общие цвета игровых объектов и элементов интерфейса для обеих тем.
 public static class PuzzleVisualStyle
 {
     public static readonly Color Background = Rgb(238, 231, 220);
@@ -27,7 +27,7 @@ public static class PuzzleVisualStyle
     public static readonly Color Shadow = new Color(0.20f, 0.18f, 0.16f, 0.035f);
     public static readonly Color Overlay = new Color(0.16f, 0.15f, 0.14f, 0.48f);
 
-    // Shared across menu, settings, selection and result buttons.
+    // Кнопки меню, настроек, выбора задач и результатов используют одинаковые цвета состояний.
     public const float ButtonCornerScale = 1.5f;
     public static readonly Color ButtonHighlight = Rgb(240, 236, 229);
     public static readonly Color ButtonPressed = Rgb(209, 202, 192);

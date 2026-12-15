@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
+// Дверь соединяет две комнаты. У выхода ссылка RoomB пустая.
 public sealed class DoorView : MonoBehaviour
 {
     public const float Width = 0.6f;
@@ -20,6 +21,7 @@ public sealed class DoorView : MonoBehaviour
     public RoomView AllowedFromRoom => Direction == DoorDirection.BToA ? RoomB : RoomA;
     public bool Touches(RoomView room) => room != null && (RoomA == room || RoomB == room);
     public RoomView OtherRoom(RoomView room) => RoomA == room ? RoomB : RoomA;
+    // Здесь проверяем связь с комнатой и направление. Закрыта ли дверь, проверяет вызывающий код.
     public bool CanTraverseFrom(RoomView room) => Touches(room) && (!IsOneWay || room == AllowedFromRoom);
     private float openAngle;
     private float closedAngle;
@@ -29,7 +31,7 @@ public sealed class DoorView : MonoBehaviour
     private void Awake() { IsClosed = false; RefreshAppearance(); }
     private void OnValidate() { if (!Application.isPlaying) RefreshAppearance(); }
 
-    // Uses saved renderers. Does not construct objects or change room geometry.
+    // Обновляем положение петли, поворот створки и цвет в зависимости от типа двери.
     public void RefreshAppearance()
     {
         if (!RoomA || !hinge || !drawing) return;
@@ -45,6 +47,7 @@ public sealed class DoorView : MonoBehaviour
         directionArrow.gameObject.SetActive(IsOneWay && !IsExit && RoomB);
         if (RoomB)
         {
+            // Вектор от разрешённого входа к выходу задаёт угол поворота стрелки.
             Vector2 movement = Direction == DoorDirection.AToB ? RoomB.Center - RoomA.Center : RoomA.Center - RoomB.Center;
             Vector2 normal = Vertical ? new Vector2(Mathf.Sign(movement.x), 0) : new Vector2(0, Mathf.Sign(movement.y));
             directionArrow.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(normal.y, normal.x) * Mathf.Rad2Deg);
@@ -60,6 +63,7 @@ public sealed class DoorView : MonoBehaviour
         directionArrow.color = color;
     }
 
+    // Плавно поворачиваем створку и меняем цвет. В конце анимации отмечаем дверь закрытой.
     public IEnumerator AnimateClosed(float duration)
     {
         if (IsClosed) yield break;

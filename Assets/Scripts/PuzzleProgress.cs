@@ -1,15 +1,16 @@
 using System;
 
-// The completed prefix is also the index of the next puzzle to unlock.
-// Persistence belongs to the existing game controller, not another manager.
+// Число пройденных задач совпадает с индексом следующей. Например, после трёх задач открывается индекс 3.
 public sealed class PuzzleProgress
 {
     public const string SaveKey = "DoorPuzzle.CompletedPuzzleCount.v1";
     private readonly Action<int> save;
     public int TotalCount { get; }
     public int CompletedCount { get; private set; }
+    // Если пройдена вся кампания, кнопка PLAY снова запускает первую задачу.
     public int PlayIndex => CompletedCount < TotalCount ? CompletedCount : 0;
 
+    // Контроллер передаёт метод сохранения. Вызываем его при открытии следующей задачи или завершении игры.
     public PuzzleProgress(int totalCount, int savedCount, Action<int> persist)
     {
         if (totalCount <= 0) throw new ArgumentOutOfRangeException(nameof(totalCount));
@@ -23,8 +24,7 @@ public sealed class PuzzleProgress
 
     public bool Complete(int index)
     {
-        // Replaying an old puzzle does not change the frontier. A locked puzzle
-        // cannot skip intervening puzzles, even if called outside the UI.
+        // Прогресс увеличивается только за первую ещё не пройденную задачу.
         if (!IsUnlocked(index) || index != CompletedCount) return false;
         int next = CompletedCount + 1;
         save(next);

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Refreshes saved selection buttons; their On Click events live in the scene.
+// Привязки кнопок хранятся в сцене. При открытии списка обновляем доступность задач и подписи.
 public sealed class PuzzleSelectionView : MonoBehaviour
 {
     [SerializeField] private List<Button> puzzleButtons = new List<Button>();

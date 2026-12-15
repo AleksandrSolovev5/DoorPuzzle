@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
+// При переключении звука обновляем цвет, положение ползунка и надпись ON или OFF.
 public sealed class AudioToggleView : MonoBehaviour
 {
     public Image Track;
